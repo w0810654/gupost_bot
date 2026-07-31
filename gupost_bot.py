@@ -494,8 +494,9 @@ GUSD_CORE_BANKS = {
     "Access Bank": ("Access Bank", None),
 }
 
-# NGN value of 1 USDC, applied to the requested amount (requested / rate = USDC).
-USDC_RATE = 1455
+# NGN value of 1 GUSD. Used to convert the naira payout into the GUSD figures
+# shown on the page, with the naira amount displayed as the "Local Equivalent".
+NGN_PER_GUSD = 1455
 
 # Processing fee percentage applied to the requested amount, matching the app's
 # withdrawal_fee_percent setting (fee = requested * pct / 100).
@@ -519,17 +520,19 @@ def tpl_gusd_core(amount: int, tx: datetime, bank_name: str,
     theme, blue gradient header, bank card, amount breakdown) and the app's
     white bottom-navigation footer.
 
-    'You Receive' == the receipt amount (net). Requested/fee/USDC are derived so
-    the figures stay internally consistent, matching the app's processing-fee
-    model (fee = requested * pct / 100, net = requested - fee).
+    Primary figures are shown in GUSD (matching the live site), with the naira
+    payout displayed as the 'Local Equivalent'. 'You Receive' == the receipt
+    amount (net). Requested/fee are derived so the figures stay internally
+    consistent with the app's processing-fee model
+    (fee = requested * pct / 100, net = requested - fee).
     """
-    net       = amount
-    requested = net / (1 - WITHDRAWAL_FEE_PERCENT / 100)
-    fee       = requested - net
-    usdc      = requested / USDC_RATE
-    wit   = "WIT" + str(random.randint(0, 999_999)).zfill(6)
+    net_ngn        = amount                       # actual naira received
+    net_gusd       = net_ngn / NGN_PER_GUSD
+    requested_gusd = net_gusd / (1 - WITHDRAWAL_FEE_PERCENT / 100)
+    fee_gusd       = requested_gusd - net_gusd
+    ref   = random.randint(1000, 99_999)
     months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
-    req_date  = f"{months[tx.month-1]} {tx.day}, {tx.year}"
+    req_date  = f"{months[tx.month-1]} {tx.day}, {tx.year} {fmt_time_hm(tx)}"
     proc_date = f"{months[tx.month-1]} {tx.day}, {tx.year} {fmt_time_hm(tx)}"
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -570,7 +573,7 @@ def tpl_gusd_core(amount: int, tx: datetime, bank_name: str,
         <div class="flex items-center justify-between">
             <div>
                 <p class="text-white/60 text-[11px]">Amount Requested</p>
-                <p class="text-white font-bold text-2xl leading-tight">-{usdc:,.4f} <span class="text-sm">USDC</span></p>
+                <p class="text-white font-bold text-2xl leading-tight">-{requested_gusd:,.2f} <span class="text-sm">GUSD</span></p>
             </div>
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -612,15 +615,19 @@ def tpl_gusd_core(amount: int, tx: datetime, bank_name: str,
         <div class="rounded-lg bg-gray-50 p-3 space-y-2">
             <div class="flex justify-between items-center text-sm">
                 <span class="text-gray-500">Requested</span>
-                <span class="font-semibold text-gray-900">&#8358;{fmt_ngn(requested)}</span>
+                <span class="font-semibold text-gray-900">{requested_gusd:,.2f} GUSD</span>
             </div>
             <div class="flex justify-between items-center text-sm">
                 <span class="text-gray-500">Processing Fee</span>
-                <span class="font-semibold text-red-600">-&#8358;{fmt_ngn(fee)}</span>
+                <span class="font-semibold text-red-600">-{fee_gusd:,.2f} GUSD</span>
             </div>
             <div class="flex justify-between items-center pt-2 border-t border-gray-200">
                 <span class="text-gray-900 font-medium text-sm">You Receive</span>
-                <span class="font-bold text-green-600 text-lg">&#8358;{fmt_ngn(net)}</span>
+                <span class="font-bold text-green-600 text-lg">{net_gusd:,.2f} <span class="text-xs">GUSD</span></span>
+            </div>
+            <div class="flex justify-between items-center text-xs text-gray-400">
+                <span>Local Equivalent</span>
+                <span class="font-medium">NGN {fmt_ngn(net_ngn)}</span>
             </div>
         </div>
 
@@ -628,17 +635,13 @@ def tpl_gusd_core(amount: int, tx: datetime, bank_name: str,
         <div class="grid grid-cols-2 gap-x-3 gap-y-2.5 mt-3">
             <div>
                 <span class="text-[11px] text-gray-400 block">Reference</span>
-                <span class="text-sm font-semibold text-gray-900">#{wit}</span>
+                <span class="text-sm font-semibold text-gray-900">#{ref}</span>
             </div>
             <div class="text-right">
-                <span class="text-[11px] text-gray-400 block">Currency</span>
-                <span class="text-sm font-semibold text-gray-900">NGN</span>
-            </div>
-            <div>
                 <span class="text-[11px] text-gray-400 block">Date Requested</span>
                 <span class="text-xs font-semibold text-gray-900">{req_date}</span>
             </div>
-            <div class="text-right">
+            <div class="col-span-2 text-right">
                 <span class="text-[11px] text-gray-400 block">Processed</span>
                 <span class="text-xs font-semibold text-gray-900">{proc_date}</span>
             </div>
@@ -667,7 +670,7 @@ def tpl_gusd_core(amount: int, tx: datetime, bank_name: str,
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
                 </svg>
             </div>
-            <span class="text-xs font-semibold mt-1" style="color:#2f6bff;">Deposit</span>
+            <span class="text-xs font-semibold mt-1" style="color:#2f6bff;">Upgrade</span>
         </a>
         <a href="#" class="flex flex-col items-center gap-1 px-4 py-2 font-semibold" style="color:#2f6bff;">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -888,11 +891,7 @@ async def html_to_image(html: str) -> BytesIO:
         page = await context.new_page()
 
         # Load page; allow 30 s for CDN resources
-        await page.set_content(
-    html,
-    wait_until="domcontentloaded",
-    timeout=60_000
-)
+        await page.set_content(html, wait_until="networkidle", timeout=30_000)
 
         # Extra pause for slower CDN hosts (ibb.co, vercel blob, postimg…)
         await asyncio.sleep(3)
