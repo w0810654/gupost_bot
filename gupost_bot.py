@@ -1002,17 +1002,20 @@ async def post_to_all_channels(bot: Bot):
     if tpl_name == "Roqqu":
         usdt = round(amount / 1600, 2)
         caption = (
-            "🚨 <b>Credit Alert!</b>\n\n"
-            f"<b>GUSD Core Limited has successfully credited a user with {usdt} USDT just now.</b>\n\n"
-            "<blockquote>Don't hold back any longer, what are you waiting for? 💰</blockquote>\n\n"
-            "<b>Go to: <a href='https://gusdcore.com'>gusdcore.com</a> and get started.</b>"
+            f"🥳 <b>{usdt} Dollar (USD) received from GusdCore successfully just now.</b>\n\n"
+            "<blockquote><b>You should be next. What are you waiting for? "
+            "Stop holding yourself back.</b></blockquote>\n\n"
+            "🔗 <b>Promo Code:</b> "
+            "https://gusdcore.com/auth/register.php?ref=GCPED806"
         )
     else:
         caption = (
-            "🚨 <b>Credit Alert!</b>\n\n"
-            f"<b>GUSD Core Limited has successfully credited {receiver} with {fmt_caption(amount)}.00 just now.</b>\n\n"
-            "<blockquote>Don't hold back any longer, what are you waiting for? 💰</blockquote>\n\n"
-            "<b>Go to: <a href='https://gusdcore.com'>gusdcore.com</a> and get started.</b>"
+            f"🥳 <b>{fmt_caption(amount)} Naira</b> received "
+            "from GusdCore successfully just now.\n\n"
+            "<blockquote>You should be next. What are you waiting for? "
+            "Stop holding yourself back.</blockquote>\n\n"
+            "🌐 <b>Referral Link:</b> "
+            "https://gusdcore.com/auth/register.php?ref=GCPED806"
         )
 
     for cid in list(known_channels):
